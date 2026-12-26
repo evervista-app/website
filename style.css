@@ -41,7 +41,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--light);transition:backgroun
 .go:focus-visible{border-radius:8px}
 .go:active{background:#f08a4c}
 .go[aria-disabled=true]{background:#c98463;cursor:default}
-.said{min-height:38px;margin-top:9px;font-size:13px;letter-spacing:-.005em;text-wrap:balance}
+.said{overflow-wrap:anywhere;min-height:38px;margin-top:9px;font-size:13px;letter-spacing:-.005em;text-wrap:balance}
 .said.now{font-size:15px;font-weight:600;line-height:1.35}
 .sent form{display:none}
 .sent .said{margin:22px auto 26px;max-width:400px;font-size:18px;outline:0}

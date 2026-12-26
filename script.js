@@ -80,7 +80,7 @@ function say(text, bad) {
 function finish(text) { // done: the form goes, its place takes the news
   words.classList.add('sent'); say(text); said.focus();
 }
-// Kit answers 200 even when it refuses. Seen: status "failed" with errors.messages like "Email address is invalid". Expected, not seen yet: "success", or "quarantined" with a page where Kit asks if you're human.
+// Kit answers 200 even when it refuses. Seen: status "failed" with errors.messages like "Email address is invalid". "success" for a new address and for one already on the list alike, so the message has to suit both. Expected, not seen yet: "quarantined" with a page where Kit asks if you're human.
 async function send(address) {
   const r = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, signal: AbortSignal.timeout?.(15000) });
   const a = await r.json().catch(() => ({}));
@@ -88,7 +88,7 @@ async function send(address) {
   if (/already/i.test(JSON.stringify(a.errors || ''))) return finish('You’re already on the list. We’ll email you at launch.');
   if (/address is invalid/i.test(JSON.stringify(a.errors || ''))) throw 'That email address doesn’t work. Check it for typing mistakes.';
   if (!r.ok || a.status !== 'success') throw 0;
-  finish(`Almost done. Open the email we sent to ${address} and confirm.`);
+  finish(`Almost done. Open the email we sent to ${address} and confirm. Already confirmed? You’re all set.`);
 }
 form.addEventListener('submit', async e => {
   e.preventDefault();
