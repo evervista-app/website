@@ -1,0 +1,93 @@
+/* Colors from BRAND.md. Sunrise is for the sun in the logo and the one button only. */
+@font-face{font-family:"Evervista Web";src:url(fonts/evervista-web.woff2) format("woff2");font-weight:400 600;font-display:swap} /* cut down from Mona Sans, see fonts/OFL.txt */
+:root{--night:#12132E;--indigo:#2A2D6B;--sunrise:#FF9A5C;--light:#FFE6C7;--side:22px;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{background:var(--night);color:var(--light);font:16px/1.45 "Evervista Web",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+a{color:inherit;text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--light);outline-offset:3px;border-radius:4px}
+h1{font-size:clamp(29px,9.2vw,38px);font-weight:560;letter-spacing:-.04em;line-height:1.08}
+.logo{display:inline-flex;align-items:center;gap:11px;font-size:20px;font-weight:560;letter-spacing:-.015em;line-height:1.2;text-decoration:none}
+.logo svg{width:34px;height:25.5px;flex:none}
+header{position:relative;z-index:4;padding:24px var(--side) 0;text-align:center}
+.wide{display:none}
+
+/* The page with the vistas */
+.home{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.view{position:absolute;inset:0;overflow:hidden}
+.view::after{content:"";position:absolute;z-index:2;inset:0 0 auto;height:min(170px,28%);background:linear-gradient(#12132E8c,#12132E73 20%,#12132E45 45%,#12132E1c 70%,#12132E08 87%,#12132E00)}
+/* On a phone each picture hangs from the bottom of the screen, so the gate and the cactus stay just above the words however tall the screen is, and below the logo on short ones. The street hangs from the top, for its signs. */
+.vista{position:absolute;inset:auto 0 var(--lift);height:max(var(--tall),100% - var(--lift));opacity:0}
+.vista[data-name=fuji]{--tall:169.75vw;--lift:min(372px - 61vw,100% - 111vw - 48px);--at:30%}
+.vista[data-name=desert]{--tall:146.5vw;--lift:min(360px - 39vw,100% - 110vw - 58px);--at:20%}
+.vista[data-name=neon]{--tall:174.5vw;--lift:calc(100% - 174.5vw);inset:0 0 auto;--at:50%}
+.vista.on{opacity:1;z-index:1;transition:opacity 1.2s ease-in-out}
+.vista.old{opacity:1}
+.vista img,.vista video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--at) 100%}
+.vista video{opacity:0}
+.vista video.playing{opacity:1}
+
+.words{position:relative;z-index:3;padding:0 var(--side) max(8px,env(safe-area-inset-bottom));text-align:center}
+/* the dark behind the words goes with them, however short the screen is */
+.words::before{content:"";position:absolute;z-index:-1;inset:-110px 0 0;pointer-events:none;background:linear-gradient(#12132E00,#12132E52 80px,#12132Ea6 130px,#12132Ee6 190px,var(--night) 240px)}
+form{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;max-width:440px;margin:18px auto 0;padding-bottom:10px;text-align:left}
+form::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--light)}
+form:focus-within::after{height:4px;bottom:-2px}
+input{width:100%;min-width:0;height:44px;padding:0;border:0;border-radius:0;background:none;font-size:16px;-webkit-appearance:none;appearance:none}
+input:focus{outline:0} /* the line under it gets thicker instead */
+input::placeholder{color:var(--light);opacity:1}
+input:-webkit-autofill{-webkit-text-fill-color:var(--light);transition:background-color 99999s}
+.go{height:44px;min-width:163px;padding:0 15px;border:0;border-radius:8px;background:var(--sunrise);color:var(--night);font-weight:600;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.go:focus-visible{border-radius:8px}
+.go:active{background:#f08a4c}
+.go[aria-disabled=true]{background:#c98463;cursor:default}
+.said{min-height:38px;margin-top:9px;font-size:13px;letter-spacing:-.005em;text-wrap:balance}
+.said.now{font-size:15px;font-weight:600;line-height:1.35}
+.sent form{display:none}
+.sent .said{margin:22px auto 26px;max-width:400px;font-size:18px;outline:0}
+.about{margin-top:13px;font-size:14px}
+.about b{display:block;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.pick{display:flex;justify-content:center;margin-top:6px}
+.pick button{min-height:44px;padding:0 9px;border:0;background:none;font-size:13px;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pick [aria-pressed]>span{padding-bottom:3px;border-bottom:1.5px solid transparent}
+.pick [aria-pressed=true]>span{font-weight:600;border-color:currentColor}
+.pick .hold{width:44px;padding:0;display:grid;place-items:center}
+.hold svg{width:14px;height:14px;fill:currentColor}
+.hold .play,.stopped .hold .pause,.calm .hold{display:none}
+.stopped .hold .play{display:block}
+@media (max-width:350px){:root{--side:18px}.pick button{padding:0 6px}.go{min-width:0;padding:0 12px;font-size:15px}}
+
+/* Tablets held upright */
+@media (min-width:560px) and (orientation:portrait){
+  h1{font-size:48px}
+  .vista[data-name=fuji],.vista[data-name=desert]{--lift:0px}
+}
+
+/* Computers, and phones held sideways. script.js and the <picture>s use the same rule. */
+@media (min-width:560px) and (orientation:landscape){
+  .wide{display:inline}.slim{display:none}
+  h1{font-size:clamp(28px,min(3.9vw,7vh),56px)}
+  header{padding-top:clamp(14px,4vh,34px)}
+  .vista[data-name]{inset:0;height:100%;--at:50%}
+  .vista img,.vista video{object-position:50% 50%}
+  .words{padding-bottom:clamp(4px,1.6vh,14px)}
+  .words::before{inset:-150px 0 0;background:linear-gradient(#12132E00,#12132E4d 28%,#12132E99 48%,#12132Ed9 66%,#12132Ef2 84%,#12132Ef7)}
+  form{margin-top:clamp(12px,2.6vh,22px)}
+  .said{min-height:20px}
+}
+
+@media (max-height:500px) and (orientation:landscape){form{max-width:380px}}
+
+/* Privacy and thank you */
+.plain{min-height:100vh;min-height:100svh;background:linear-gradient(var(--indigo),var(--night) 60svh) no-repeat}
+.plain main{max-width:620px;margin:auto;padding:56px var(--side) 40px}
+.plain main h1{margin-bottom:22px;text-align:center}
+.plain p{margin-bottom:16px;text-wrap:pretty;font-size:17px;line-height:1.55}
+.plain h2{margin:28px 0 6px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.plain .fine{margin:44px 0 0;font-size:13px}
+.thanks{position:relative;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.thanks .words p{margin-top:14px;font-size:17px;text-wrap:balance}
+.thanks .words .share{margin-top:26px;font-size:16px}
+.thanks .words .back{margin:10px 0 26px;font-size:14px}
+.social{display:flex;justify-content:center;gap:12px;min-height:44px;margin-top:6px;padding:0;list-style:none} /* room for links */
+@media (prefers-reduced-motion:reduce){.vista.on{transition:none}}
