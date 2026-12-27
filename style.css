@@ -232,6 +232,21 @@ footer{position:relative;z-index:3;padding:26px var(--side) 34px;background:var(
 .live.held .opening{position:sticky;top:calc(var(--lift,0px)*-1)}
 .live.held .opening .words{position:relative;top:var(--at,0px)}
 
+/* iPhones and iPads: Safari never draws a pinned picture behind its bar at the bottom, only what lies under it: the color of .evening. So the picture fades out into that color where the page ends right now (the bar comes and goes), and no edge shows.
+   The pinned part must be see-through at its lower edge, without a color of its own: any even color it finds there, Safari takes for the bar and keeps, even over the cards. */
+@supports (-webkit-touch-callout:none){
+  .live .evening{--edge:#1b173f;--edge:color-mix(in srgb,#0B0C20 calc(var(--leave,0)*100%),#1b173f);background:var(--edge)}
+  .live.drawn .pin{background:none}
+  .live:not(.drawn) .pin{position:absolute;top:0;transform:none} /* nothing is pinned until the 3D picture is there, or Safari takes the color of the shading */
+  .live:not(.drawn) .opening{margin-top:0}
+  .live .pin::before{background:linear-gradient(#1b173f00 55%,#1b173f var(--safe))}
+  .live.drawn canvas{-webkit-mask:linear-gradient(#000 calc(100% - min(96px,13vh)),#0009 calc(100% - min(46px,6vh)),#0000) 0 0/100% 100dvh no-repeat;transition:-webkit-mask-size .3s}
+  .live .under,.live .shade{bottom:8px}
+  .live .pin::after{display:none}
+  .step{z-index:2} /* above the fade */
+  .steps::after{content:"";position:absolute;z-index:1;inset:auto 0 0;height:min(110px,15vh);background:linear-gradient(#0B0C2000,#0B0C2073 50%,#0B0C20);pointer-events:none}
+}
+
 /* Computers, and phones held sideways: words on the left, laptop on the right */
 @media (min-aspect-ratio:1/1) and (min-width:640px){
   :root{--side:clamp(24px,4.2vw,64px);--bar:64px}

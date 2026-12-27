@@ -363,7 +363,7 @@ matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change', e => { 
 // ---- The lower part of the page: its pictures and its code come when someone gets near
 const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.body.append(e); });
 let coming = null;
-const lowerPart = () => coming ||= Promise.all([script('land.js?v=876c2fa0'), script('globe.js?v=876c2fa0')]).then(() => script('setup.js?v=876c2fa0')).catch(e => { coming = null; console.error(e); });
+const lowerPart = () => coming ||= Promise.all([script('land.js?v=20686365'), script('globe.js?v=20686365')]).then(() => script('setup.js?v=20686365')).catch(e => { coming = null; console.error(e); });
 const strips = $('.strips'), panes = [...strips.querySelectorAll('.strip')];
 const pictures = () => { for (const i of strips.querySelectorAll('img[data-src]')) { const w = upright() ? 'tall' : 'wide'; i.onerror = () => { i.onerror = null; i.src = `media/desert/hour-${w}-${Math.min(3, i.dataset.src)}.jpg`; }; i.src = `media/desert/strip-${w}-${i.dataset.src}.avif`; } };
 if (window.IntersectionObserver) { new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); pictures(); lowerPart(); } }, { rootMargin: '120% 0px' }).observe($('.cards')); } else { pictures(); lowerPart(); }
