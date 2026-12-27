@@ -225,6 +225,13 @@ footer{position:relative;z-index:3;padding:26px var(--side) 34px;background:var(
   .drawn .words{position:sticky;top:var(--hold,auto)}
 }
 
+/* While someone types in the opening or picks a city, it is one piece that moves with the page and stops where the sign-up is under the top bar (page.js: hold) */
+.live.held .evening,.live.slides .evening{background:#1b173f}
+.live.held .pin{top:calc(var(--lift,0px)*-1);transform:translateY(var(--at,0px))}
+.live .pin::after{content:"";position:absolute;inset:auto 0 0;z-index:1;height:32%;background:linear-gradient(#1b173f00,#1b173f73 50%,#1b173f);opacity:var(--off,0);pointer-events:none} /* no edge under the picture when it moves up */
+.live.held .opening{position:sticky;top:calc(var(--lift,0px)*-1)}
+.live.held .opening .words{position:relative;top:var(--at,0px)}
+
 /* Computers, and phones held sideways: words on the left, laptop on the right */
 @media (min-aspect-ratio:1/1) and (min-width:640px){
   :root{--side:clamp(24px,4.2vw,64px);--bar:64px}

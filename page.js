@@ -37,10 +37,15 @@ const veil = document.body.appendChild(Object.assign(document.createElement('i')
 async function jump(top, then) {
   const there = () => { const y = Math.max(0, typeof top === 'function' ? top() : top); scrollTo({ top: y, behavior: 'instant' }); return y; }, now = typeof top === 'function' ? top() : top;
   if (!live()) { there(); then?.(); return; }
+  if (held) letGo();
   if (Math.abs(now - scrollY) < innerHeight * 1.2) { scrollTo({ top: now, behavior: 'smooth' }); then?.(); return; }
   veil.classList.add('on'); await new Promise(r => setTimeout(r, 240)); there(); then?.(); await new Promise(r => setTimeout(r, 120)); there(); veil.classList.remove('on');
 }
-for (const a of document.querySelectorAll('a[href="#sign-up"]')) a.addEventListener('click', e => { e.preventDefault(); jump(0, () => $('#email').focus({ preventScroll: true })); });
+// "Tell me at launch" at the top: the field gets the focus in the same moment as the tap, or phones don't open their keyboard. So the page is at the top at once, under a short veil.
+for (const a of document.querySelectorAll('a[href="#sign-up"]')) a.addEventListener('click', e => {
+  e.preventDefault(); if (live() && scrollY > 8) { veil.style.transition = 'none'; veil.classList.add('on'); veil.offsetWidth; veil.style.transition = ''; setTimeout(() => veil.classList.remove('on'), 60); }
+  atTop(); ($('#email').tabIndex < 0 ? $('#said') : $('#email')).focus({ preventScroll: true });
+});
 
 // ---- The city: guessed from the time zone this browser is set to, never from where the visitor is. The guess and the times stay on this page.
 const OLD = { 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Rangoon': 'Asia/Yangon', 'Asia/Saigon': 'Asia/Ho_Chi_Minh', 'Europe/Kiev': 'Europe/Kyiv', 'America/Buenos_Aires': 'America/Argentina/Buenos_Aires', 'America/Indianapolis': 'America/Indiana/Indianapolis', 'America/Louisville': 'America/Kentucky/Louisville', 'America/Montreal': 'America/Toronto', 'America/Godthab': 'America/Nuuk', 'US/Pacific': 'America/Los_Angeles', 'US/Mountain': 'America/Denver', 'US/Central': 'America/Chicago', 'US/Eastern': 'America/New_York', 'US/Arizona': 'America/Phoenix', 'US/Hawaii': 'Pacific/Honolulu' };
@@ -123,6 +128,7 @@ function lie(v, W, H) {
     face: { x: W / 2 + ((l[0] + l[1]) / 2 - cx) * U, y: H / 2 - ((l[2] + l[3]) / 2 - cy) * U, w: SCREEN * (l[3] - l[2]) * U, yaw: 0, pitch: 18 } }; // the laptop straight on, its screen showing just what the page shows there
 }
 function measure() {
+  if (held) return; // whoever is typing sees the opening as it is; letGo() measures
   tall = box.offsetHeight || innerHeight; html.style.setProperty('--end', T.end);
   const W = canvas.clientWidth, H = canvas.clientHeight, top = track.getBoundingClientRect().top, r = room.getBoundingClientRect();
   { const o = opening.getBoundingClientRect(), h = $('.opening h1').getBoundingClientRect(), c = getComputedStyle(opening), holds = c.getPropertyValue('--holds').trim() === '1', high = o.height - (holds ? tall * .3 : 0); // high: the opening itself; upright it reaches three tenths of a screen further, see style.css
@@ -194,14 +200,14 @@ for (const b of [haltA, haltB]) b.addEventListener('click', () => { resting = !r
 document.addEventListener('visibilitychange', () => { if (document.hidden) for (const f of Object.values(films)) if (f.on) play(f, false); });
 const busy = (h, now) => h.fade || h.ready.length !== Object.keys(h.tex).length || (h.sheet && now - h.since < 480);
 const plainly = t => ({ mix: [[t, 1]], sun: null });
-const see = (e, k) => { if (e.style.opacity !== String(k)) { e.style.opacity = k; e.style.visibility = k ? '' : 'hidden'; } };
+const see = (e, k) => { const v = k || e.contains(document.activeElement) ? '' : 'hidden'; if (e.style.opacity !== String(k)) e.style.opacity = k; if (e.style.visibility !== v) e.style.visibility = v; }; // what has the focus is never hidden
 function draw(now) {
   const p = have, W = places.W, H = places.H, zoom = ease(span(p, T.in0, T.in1)), out = ease(span(p, T.out0, T.out1)), fill = ease(span(p, T.in1 + .1, T.full)) * (1 - ease(span(p, T.shut, T.out0 - .1))),
     there = ease(span(p, T.in1, T.in1 + .1)) * (1 - ease(span(p, T.out0 - .1, T.out0))); // first the page's picture comes in on the laptop's screen, then it grows
   s = span(p, T.s0, T.s1); hour();
   const leaving = p > T.s1, q = leaving ? pose(places.face, places.last, out) : pose(places.home, places.face, zoom);
   const t = clamp((now - born) / 1500), up = 1 - Math.pow(1 - t, 3.2), near = leaving ? out : 1 - zoom;
-  if (!leaving) q.y -= Math.min(p * tall, over_) * (1 - zoom);
+  if (!leaving) q.y -= Math.min(held ? held.at : p * tall, over_) * (1 - zoom);
   q.open = mix(AJAR, 108, up); q.glow = Math.max(leaving || p > .3 ? 1 : 0, mix(.0, 1, ease(span(t, .12, .55))));
   q.yaw += near * tilt.x * 10 + (1 - up) * 7 * (1 - zoom); q.pitch += near * tilt.y * 5; q.dark = leaving ? out : 0; q.bar = ease(leaving ? span(out, .0, .35) : 1 - span(zoom, .6, .98));
   const h = shelf(FIRST), mine = own(FIRST), page = looks(h, paced(s), now), end = VISTAS[FIRST].wide.count - 1;
@@ -213,25 +219,79 @@ function draw(now) {
   if (!hole?.all) { gl3.back(mine.soft[leaving ? 1 : 0] || mine.soft[0], places.behind, leaving ? .1 : zoom * .2); gl3.laptop(lid, q, places.ratio); }
   if (hole) gl3.page(page, places.map, hole);
   // the words
-  const typing = upper.contains(document.activeElement) && document.activeElement.type === 'email', off = p - over_ / tall; // whoever is typing keeps the field a little longer
-  const high = 1 - ease(holding ? span(off, .08, .34) : span(p, .14, .4)), low = !holding ? high : 1 - ease(typing ? span(off, .18, .3) : span(off, .02, .14));
+  const off = p - over_ / tall, high = held ? 1 : 1 - ease(holding ? span(off, .08, .34) : span(p, .14, .4)), low = held ? 1 : !holding ? high : 1 - ease(span(off, .02, .14)); // while someone types, nothing fades
   see(opening, holding ? Math.max(high, low) && 1 : high); if (holding) see(opening.firstElementChild, high); see(upper, holding ? low : 1); see(haltA, 1 - span(p, .01, .06)); pin.style.setProperty('--high', high); pin.style.setProperty('--low', low);
   words.forEach((w, i) => { const k = ease(span(p, T.words + i * .035, T.words + .16 + i * .035)); w.style.opacity = k; w.style.transform = k < 1 ? `translateY(${(1 - k) * .55}em) rotate(${(1 - k) * 5}deg)` : ''; });
   const c = ease(span(p, T.words + .2, T.words + .4)); hours.style.setProperty('--chips', c); hours.classList.toggle('shown', c > .02); track.style.setProperty('--leave', leaving ? out : 0); track.style.setProperty('--said', ease(span(p, T.words - .1, T.words + .25)));
   html.classList.toggle('drawn', true);
 }
+// ---- Typing. Opening a keyboard or a list makes phones scroll the page to show the field. That isn't someone scrolling, so while anything in the opening has the focus the opening is held:
+// no zoom, no fading. It moves up with the page as one piece, until the sign-up is just under the top bar, and stays there. After that it waits until someone scrolls by hand: up brings it back
+// as it was, down lets go, and the animation goes on. tools/typing.sh tests all of it.
+// at: how far the page was scrolled when it began, y: where the page came to rest since, base: how far the opening moves up
+let held = null, released = null, slid = null, byHand = -1e4, wheeled = -1e4; const barEl = $('.bar'), emailField = $('#email');
+const kept = at => holding && html.classList.contains('drawn') ? Math.max(0, at - over_) : 0; // upright, the sign-up already stood still for that long
+function place_() { const at = held.at = Math.min(held.at, Math.max(0, scrollY)); pin.style.setProperty('--at', `${at}px`); pin.style.setProperty('--off', clamp((scrollY - at) / 30)); upper.style.setProperty('--at', `${kept(at)}px`); track.style.setProperty('--lift', `${Math.max(0, Math.round(held.base + kept(at)))}px`); }
+function hold() {
+  byHand = wheeled = -1e4; // a scroll from before the tap doesn't count
+  if (held) held.y = scrollY; if (held || !live()) return; const y = Math.max(0, scrollY); if (y > innerHeight) return;
+  const high = room.offsetHeight; room.style.flex = 'none'; room.style.height = `${high}px`; // a longer message pushes nothing up
+  slid = null; pin.style.transform = upper.style.transform = '';
+  held = { at: y, y, base: upper.getBoundingClientRect().top + y - kept(y) - barEl.getBoundingClientRect().height - 12 }; place_(); html.classList.add('held'); wake();
+}
+function letGo(quietly) { // quietly: at the top, or far away, where nothing can be seen to move
+  if (!held) return; const a = pin.getBoundingClientRect().top, b = upper.getBoundingClientRect().top;
+  if (!quietly && opening.contains(document.activeElement)) document.activeElement.blur(); // it is about to fade
+  held = null; html.classList.remove('held'); room.style.flex = room.style.height = ''; if (places && host === 'evening') measure();
+  released?.(); if (!quietly && places && host === 'evening') { slid = { a: a - pin.getBoundingClientRect().top, b: b - upper.getBoundingClientRect().top }; html.classList.add('slides'); slide(0); } else settled_(); wake();
+}
+const settled_ = () => { html.classList.remove('slides'); pin.style.setProperty('--off', 0); };
+function slide(dt) { // from where the opening was held to where it belongs, as fast as the scroll itself is smoothed
+  if (!slid) return false; const k = Math.exp(-dt * 14); slid.a *= k; slid.b *= k; if (Math.abs(slid.a) + Math.abs(slid.b) < .5) { slid = null; settled_(); } else pin.style.setProperty('--off', clamp(Math.abs(slid.a) / 30));
+  pin.style.transform = slid ? `translateY(${slid.a}px)` : ''; upper.style.transform = slid ? `translateY(${slid.b}px)` : ''; return !!slid;
+}
+opening.addEventListener('focusin', hold);
+opening.addEventListener('focusout', () => { if (held) { held.y = scrollY; byHand = wheeled = -1e4; } });
+const hand = () => { byHand = performance.now(); };
+let touchedAt = 0; addEventListener('touchstart', e => { touchedAt = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchmove', e => { if (Math.abs(e.touches[0].clientY - touchedAt) > 8) hand(); }, { passive: true });
+addEventListener('wheel', e => { if (e.deltaY) { hand(); wheeled = byHand; } }, { passive: true });
+addEventListener('keydown', e => { if (!writing() && /^(Page|Arrow|Home|End| )/.test(e.key)) hand(); });
+addEventListener('scroll', () => {
+  if (!held) return; const y = Math.max(0, scrollY), now = performance.now(), mine = now - byHand < 1500, typing = document.activeElement === emailField; place_();
+  if (track.getBoundingClientRect().bottom < 0) { if (!typing) letGo(true); return; }
+  if (typing) { if (now - wheeled > 400) held.y = y; else if (Math.abs(y - held.y) > 80) letGo(); return; } // with a finger the page may go anywhere; a mouse wheel or trackpad means a computer, and someone who goes on
+  if (y < 1 && !opening.contains(document.activeElement)) letGo(true); else if (!mine) { if (Math.abs(y - held.y) > innerHeight) letGo(); else held.y = y; } else if (y <= held.y) held.y = y; else if (y > held.y + 6) letGo();
+}, { passive: true });
+window.ResizeObserver && new ResizeObserver(() => { if (!held && !slid && gl3 && places && host === 'evening') { measure(); wake(); } }).observe(upper); // a longer city name or message
+// The page as it is at the very top, at once
+function atTop() {
+  if (held) letGo(true); scrollTo({ top: 0, behavior: 'instant' }); if (!live()) return; have = want = 0; slid = null; settled_(); pin.style.transform = upper.style.transform = '';
+  if (gl3 && places) { stage(); for (const e of [opening, opening.firstElementChild, upper]) see(e, 1); wake(); }
+}
+// Field, button and message come up above the keyboard, if the browser hasn't seen to it. Only right after something changed, never against a finger.
+let changed = -1e4;
+function above() {
+  const v = window.visualViewport, e = document.activeElement; if (!v || !writing() || !e.form || v.scale > 1.05 || performance.now() - changed > 1600 || performance.now() - byHand < 500) return;
+  const off = v.pageTop - scrollY; // not offsetTop: on iPhones that has the scrolling in it, which positions have too
+  const f = e.form.getBoundingClientRect(), m = e.form.parentElement.querySelector('.said'), low = (m.classList.contains('now') ? m.getBoundingClientRect().bottom : f.bottom) - off, high = f.top - off, top = Math.max(0, barEl.getBoundingClientRect().bottom - off) + 8;
+  const by = low > v.height - 12 ? Math.min(low - v.height + 12, high - top) : high < top ? high - top : 0; if (Math.abs(by) > 1) scrollBy({ top: by, behavior: 'instant' });
+}
+const seeTo = () => { changed = performance.now(); for (const t of [250, 600, 1000]) setTimeout(above, t); };
+window.visualViewport?.addEventListener('resize', seeTo); document.addEventListener('focusin', e => { if (e.target.type === 'email') seeTo(); });
+for (const m of document.querySelectorAll('.said')) new MutationObserver(seeTo).observe(m, { childList: true, characterData: true, subtree: true });
 let last = 0;
 function frame(now) {
   if (!gl3 || !live()) { sleeping = true; return; }
   const dt = Math.min(.1, (now - last) / 1000 || .016); last = now;
   const e = 1 - Math.exp(-dt * 5); tilt.x = mix(tilt.x, tilt.tx, e); tilt.y = mix(tilt.y, tilt.ty, e); const leaning = Math.hypot(tilt.x - tilt.tx, tilt.y - tilt.ty) > .002;
-  want = progress(); turn++;
+  want = held ? 0 : progress(); turn++; const sliding = slide(dt);
   if (stage() === 'steps') { have = want; const more = Setup.frame(now, dt); rest(); if ((more || leaning || reeling()) && !window.HOLD) requestAnimationFrame(frame); else sleeping = true; return; }
   const k = 1 - Math.exp(-dt * 14); have = Math.abs(want - have) > 2.5 ? want : Math.abs(want - have) < 4e-4 ? want : mix(have, want, k); // a touch of smoothing for mouse wheels; far jumps go at once
   const over = want > T.end + .98; // out of sight: nothing to draw
   if (!over && (set === 'wide' ? shelf(FIRST).tex[0] : own(FIRST).lids[0])) draw(now);
   rest();
-  if ((have === want && !leaning && now - born > 1600 && !busy(shelf(FIRST), now) && !reeling()) || over || window.HOLD) sleeping = true; else requestAnimationFrame(frame);
+  if ((have === want && !leaning && !sliding && now - born > 1600 && !busy(shelf(FIRST), now) && !reeling()) || over || window.HOLD) sleeping = true; else requestAnimationFrame(frame);
 }
 // One canvas for the whole page. It moves into the lower part when that comes near and the evening is out of sight, so nothing is loaded or drawn twice.
 let host = 'evening'; const lower = $('.steps .stage');
@@ -278,12 +338,17 @@ async function begin() {
     gl3 = Laptop(canvas); if (!gl3) return calm();
     const wide = set === 'wide', first = wide ? get(FIRST, 'wide-00', true) : get(FIRST, 'lid-0', true);
     await Promise.all([first.then(t => { if (wide) shelf(FIRST, 'wide').tex[0] = t; else own(FIRST).lids[0] = t; }), get(FIRST, 'blur-0.jpg').then(t => { own(FIRST).soft[0] = t; }), document.fonts.load('500 20px "Evervista Web"').catch(() => {})]);
+    if (held) await new Promise(r => { released = r; }); // someone is typing already: until they're done the still picture stays
     measure(); have = want = progress(); born = performance.now() - (have > .3 ? 1e4 : 0); wake();
   } catch (e) { console.error(e); return calm(); }
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); calm(); });
   const all = () => evening(FIRST).then(() => { settledIn = true; wake(); }).catch(console.error); if (document.readyState === 'complete') all(); else addEventListener('load', all);
 }
-addEventListener('resize', async () => {
+let across = innerWidth, waiting = false; // a keyboard makes the page lower on some phones, but never narrower: that isn't a turned phone, and the page keeps its shape until the keyboard is gone
+const writing = () => /^(email|text)$/.test(document.activeElement?.type);
+document.addEventListener('focusout', () => setTimeout(() => { if (waiting && !writing()) { waiting = false; resized(); } }, 400));
+addEventListener('resize', () => { if (innerWidth === across && writing()) { waiting = true; return; } const turned = innerWidth !== across; across = innerWidth; if (held && turned) letGo(); resized(); });
+async function resized() {
   if (!live() || !gl3) { set = upright() ? 'tall' : 'wide'; return; }
   const now = upright() ? 'tall' : 'wide';
   if (now !== set) { // turned: the other shape's pictures
@@ -291,14 +356,14 @@ addEventListener('resize', async () => {
     try { if (now === 'wide') shelf(FIRST).tex[0] = await get(FIRST, 'wide-00', true); else own(FIRST).lids[0] ||= await get(FIRST, 'lid-0', true); } catch { return calm(); }
     if (host === 'steps') Setup.turned(); else evening(FIRST); }
   if (host === 'steps') Setup.measure(); else measure(); wake();
-});
+}
 document.fonts?.ready.then(() => { if (gl3 && places) { measure(); wake(); } });
 matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change', e => { if (e.matches && live()) calm(); });
 
 // ---- The lower part of the page: its pictures and its code come when someone gets near
 const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.body.append(e); });
 let coming = null;
-const lowerPart = () => coming ||= Promise.all([script('land.js?v=0608d8e0'), script('globe.js?v=0608d8e0')]).then(() => script('setup.js?v=0608d8e0')).catch(e => { coming = null; console.error(e); });
+const lowerPart = () => coming ||= Promise.all([script('land.js?v=876c2fa0'), script('globe.js?v=876c2fa0')]).then(() => script('setup.js?v=876c2fa0')).catch(e => { coming = null; console.error(e); });
 const strips = $('.strips'), panes = [...strips.querySelectorAll('.strip')];
 const pictures = () => { for (const i of strips.querySelectorAll('img[data-src]')) { const w = upright() ? 'tall' : 'wide'; i.onerror = () => { i.onerror = null; i.src = `media/desert/hour-${w}-${Math.min(3, i.dataset.src)}.jpg`; }; i.src = `media/desert/strip-${w}-${i.dataset.src}.avif`; } };
 if (window.IntersectionObserver) { new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); pictures(); lowerPart(); } }, { rootMargin: '120% 0px' }).observe($('.cards')); } else { pictures(); lowerPart(); }
@@ -308,7 +373,7 @@ $('.chips').addEventListener('focusin', () => { pictures(); lowerPart(); }); // 
 for (const a of document.querySelectorAll('a[href="#sunset"]')) a.addEventListener('click', e => { e.preventDefault(); lowerPart(); jump(() => $('.steps').getBoundingClientRect().top + scrollY, () => $('.step h2').focus({ preventScroll: true })); });
 for (const a of document.querySelectorAll('a[href="#how"]')) a.addEventListener('click', e => { if (!live()) return; e.preventDefault(); jump(() => topOf(.02)); });
 
-// "One place, all evening.": the strip under the mouse gets wide; on phones it follows the scroll. The sun on the arc goes down as the card comes up.
+// "One place, all evening": the strip under the mouse gets wide; on phones it follows the scroll. The sun on the arc goes down as the card comes up.
 let lit = 1, aim = null, cardsRun = false; const names5 = panes.map(p => p.querySelector('b')), arc = $('.arc'), dot = arc.querySelector('.dot');
 function shareOut() { const w = panes.map((_, i) => .42 + 2.6 * Math.exp(-(((i - lit) / .8) ** 2))), all = w.reduce((a, b) => a + b); let x = 0; const W = strips.clientWidth;
   panes.forEach((p, i) => { const k = w[i] / all; p.style.transform = `translateX(${x * 100}%)`; p.firstElementChild.style.transform = `translateX(${-x * 100}%)`; const b = names5[i]; b.style.width = `${k * W}px`; b.style.opacity = span(k * W, 96, 132); x += k; }); }
@@ -323,4 +388,5 @@ strips.addEventListener('pointerleave', () => { aim = null; again(); });
 shareOut(); cards();
 
 settle(city);
+if (opening.contains(document.activeElement)) hold(); // tapped before this file was there
 if (live()) begin(); else calm();
